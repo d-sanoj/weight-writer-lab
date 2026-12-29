@@ -1,0 +1,1 @@
+{"description":"Write a small looped neural network's weights by hand and watch its signal wave solve mazes. Static, no backend, no dependencies.","license":"MIT","name":"weight-writer-lab","private":true,"scripts":{"serve":"python3 -m http.server 4173","test":"node --test tests/*.test.js"},"type":"module","version":"1.0.0"}

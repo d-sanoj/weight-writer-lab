@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weight Writer Lab — write a neural network by hand, watch it solve mazes</title>
+<meta name="description" content="An interactive lab where you set a small looped neural network's weights by hand, cell by cell, and watch its signal wave solve mazes.">
+<meta property="og:title" content="Weight Writer Lab">
+<meta property="og:description" content="Write the weights by hand. Watch the wave find the way out.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23181818'/%3E%3Cpath d='M15 85 L15 35 L45 35 L45 60 L85 60 L85 15' stroke='%23f2c14e' stroke-width='10' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app/styles/main.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="./" aria-label="Weight Writer Lab home">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 85 L15 35 L45 35 L45 60 L85 60 L85 15"/></svg>
+    <span>Weight Writer Lab</span>
+  </a>
+  <nav aria-label="Page sections">
+    <a href="#lab">Lab</a><a href="#challenges">Challenges</a><a href="#scoreboard">Scoreboard</a><a href="#how">How it works</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">A neural network you write by hand</p>
+    <h1>Write the weights.<br>Watch the wave find the way out.</h1>
+    <p class="lede">Every maze cell is one unit in a small looped network. The same nine weights are applied at every cell, loop after loop, so a signal wave spreads out from the goal. Change a weight and the wave changes. Break one and the maze may become unsolvable. No training happens here — you are the training.</p>
+    <div class="hero-stats" aria-label="Measured results for the correct preset">
+      <div><strong id="heroSolve">50/50</strong><span>mazes solved by the correct hand-written weights (21×21, measured)</span></div>
+      <div><strong>9</strong><span>weights to write, plus gain, threshold, bias and retention</span></div>
+      <div><strong>0</strong><span>servers, accounts, API keys or training runs</span></div>
+    </div>
+    <p class="honesty"><strong>Honest label:</strong> this is our own small hand-written weight network, built for this lab. It is inspired by MBZUAI's Looped Weight-Space Programming research, but it does not run their model and is not a copy of it.</p>
+  </section>
+
+  <section id="lab" class="lab" aria-labelledby="labHeading">
+    <div class="section-head">
+      <h2 id="labHeading">The lab</h2>
+      <p>Generate a maze, edit the weights, then step or play the loops.</p>
+    </div>
+
+    <div class="lab-grid">
+      <div class="panel maze-panel">
+        <div class="panel-head">
+          <h3>Maze <span id="mazeMeta" class="muted"></span></h3>
+          <span id="statusBadge" class="badge" role="status">Ready</span>
+        </div>
+        <canvas id="mazeCanvas" width="720" height="720" tabindex="0" role="img"
+          aria-label="Maze canvas. Use arrow keys to move the inspection cursor, Enter to paint the selected local gain, Space to play or pause."></canvas>
+        <div class="legend" aria-hidden="true">
+          <span><i class="swatch wall"></i>wall</span>
+          <span><i class="swatch wave"></i>signal wave</span>
+          <span><i class="swatch path"></i>path found</span>
+          <span><i class="swatch start"></i>start</span>
+          <span><i class="swatch goal"></i>goal</span>
+        </div>
+        <p id="cellReadout" class="readout" aria-live="polite">Inspect a cell: click the maze, or focus it and use the arrow keys.</p>
+        <div class="transport" role="group" aria-label="Playback controls">
+          <button id="stepBtn" type="button">Step one loop</button>
+          <button id="playBtn" type="button" class="primary">Play</button>
+          <button id="runBtn" type="button">Run to end</button>
+          <button id="resetBtn" type="button">Reset wave</button>
+          <label class="speed">Speed
+            <input id="speedRange" type="range" min="1" max="30" step="1" value="8" aria-label="Loops per second">
+            <output id="speedOut">8 loops/s</output>
+          </label>
+        </div>
+        <dl class="stats" aria-label="Current run statistics">
+          <div><dt>Loops</dt><dd id="statLoops">0</dd></div>
+          <div><dt>Cells reached</dt><dd id="statReached">1</dd></div>
+          <div><dt>Path length</dt><dd id="statPath">—</dd></div>
+          <div><dt>Shortest possible</dt><dd id="statOptimal">—</dd></div>
+        </dl>
+      </div>
+
+      <div class="side">
+        <div class="panel">
+          <h3>Maze</h3>
+          <div class="form-grid">
+            <label>Size
+              <select id="sizeSelect">
+                <option value="11">11 × 11 — quick</option>
+                <option value="15">15 × 15</option>
+                <option value="21" selected>21 × 21 — standard</option>
+                <option value="31">31 × 31 — large</option>
+                <option value="41">41 × 41 — huge</option>
+              </select>
+            </label>
+            <label>Difficulty
+              <select id="braidSelect">
+                <option value="0">Perfect maze, no loops</option>
+                <option value="0.08" selected>Standard, a few loops</option>
+                <option value="0.25">Open, many loops</option>
+                <option value="0.5">Very open</option>
+              </select>
+            </label>
+            <label class="wide">Seed (same seed = same maze, shareable)
+              <input id="seedInput" type="text" value="lab-1" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="generateBtn" type="button" class="primary">Generate maze</button>
+            <button id="randomSeedBtn" type="button">Random seed</button>
+            <button id="shareBtn" type="button">Copy share link</button>
+          </div>
+          <div class="toggles">
+            <label><input id="showPath" type="checkbox" checked> Show path</label>
+            <label><input id="showHeat" type="checkbox" checked> Show wave heat</label>
+            <label><input id="showArrival" type="checkbox"> Show arrival loop numbers</label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>The nine weights</h3>
+          <p class="muted small">Each weight says how much signal a cell accepts <em>from that neighbour</em>. The centre weight is how much a cell listens to itself. Edit any cell of the grid.</p>
+          <div id="weightGrid" class="weight-grid" role="group" aria-label="Editable 3 by 3 weight grid"></div>
+          <div class="params" id="paramControls"></div>
+          <p id="presetNote" class="preset-note" aria-live="polite"></p>
+          <div class="button-row wrap" id="presetButtons" role="group" aria-label="Weight presets"></div>
+          <div class="button-row wrap">
+            <button id="exportBtn" type="button">Download weights JSON</button>
+            <label class="file-button">Import weights JSON<input id="importInput" type="file" accept="application/json,.json" hidden></label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Paint local gains, cell by cell</h3>
+          <p class="muted small">Beyond the nine shared weights, you can paint individual maze cells: boost a corridor, or mute a cell completely and see whether the wave finds another way.</p>
+          <label class="check-row"><input id="paintMode" type="checkbox"> Paint mode (click or drag on the maze)</label>
+          <label class="slider-row">Brush gain
+            <input id="brushGain" type="range" min="0" max="2" step="0.1" value="0">
+            <output id="brushOut">0.0× (mute)</output>
+          </label>
+          <div class="button-row">
+            <button id="clearPaintBtn" type="button">Clear all painted cells</button>
+            <span id="paintCount" class="muted small">0 painted</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="challenges" class="section" aria-labelledby="challengeHeading">
+    <div class="section-head">
+      <h2 id="challengeHeading">Challenges</h2>
+      <p>Broken weights, fixed by hand, proven on fresh mazes you have not seen.</p>
+    </div>
+    <div id="challengeGrid" class="card-grid"></div>
+  </section>
+
+  <section id="scoreboard" class="section" aria-labelledby="scoreHeading">
+    <div class="section-head">
+      <h2 id="scoreHeading">Scoreboard</h2>
+      <p>Same mazes, three ways of solving them. Your current weights, an uneven “trained-style” preset, and plain breadth-first search — the exact non-neural method. Nothing here is trained live; labels say what each row really is.</p>
+    </div>
+    <div class="panel">
+      <div class="button-row wrap">
+        <label>Batch size
+          <select id="batchSelect">
+            <option value="20">20 mazes</option>
+            <option value="50" selected>50 mazes</option>
+            <option value="100">100 mazes</option>
+            <option value="200">200 mazes</option>
+          </select>
+        </label>
+        <button id="batchBtn" type="button" class="primary">Run comparison</button>
+        <span id="batchStatus" class="muted small" aria-live="polite">Uses the maze size and difficulty selected above.</span>
+      </div>
+      <div class="table-wrap">
+        <table id="scoreTable">
+          <thead><tr><th>Method</th><th>Solved</th><th>Solve rate</th><th>Avg loops / steps</th><th>Avg path</th><th>Shortest possible</th></tr></thead>
+          <tbody><tr><td colspan="6" class="muted">Not run yet.</td></tr></tbody>
+        </table>
+      </div>
+      <div id="scoreBars" class="score-bars" aria-hidden="true"></div>
+      <p class="muted small">Breadth-first search always finds a shortest path when one exists; its “loops” column shows search steps for scale, not network loops. A wave that arrives early through diagonal leaks can report fewer loops than the shortest path — that is geometry being skipped, not magic.</p>
+    </div>
+  </section>
+
+  <section id="how" class="section" aria-labelledby="howHeading">
+    <div class="section-head">
+      <h2 id="howHeading">How it works, in plain words</h2>
+    </div>
+    <div class="card-grid three">
+      <article class="card">
+        <h3>1. The goal shouts</h3>
+        <p>The goal cell starts with a full signal. Every other cell starts silent. Walls never carry signal.</p>
+      </article>
+      <article class="card">
+        <h3>2. Weights decide who hears whom</h3>
+        <p>Each loop, every cell adds up its neighbours' signals, multiplied by the nine weights you wrote. A weight of zero means “deaf from that side”. A negative weight means that neighbour's signal subtracts. Gain amplifies the sum; threshold decides when a cell counts as reached.</p>
+      </article>
+      <article class="card">
+        <h3>3. Arrival time is the map</h3>
+        <p>The lab remembers the loop when the wave first reached each cell. Cells near the goal were reached early; cells far away, late. Walking from the start to ever-earlier neighbours traces a path home — no separate pathfinding search is used for the network's answer.</p>
+      </article>
+      <article class="card">
+        <h3>Why hand-written weights matter</h3>
+        <p>Most networks get their weights from training on examples. Research such as MBZUAI's Looped Weight-Space Programming asks whether a model can instead <em>write</em> weights directly, the way a programmer writes code. This lab shrinks that idea to nine weights you can hold in your head.</p>
+      </article>
+      <article class="card">
+        <h3>What breaks, and why</h3>
+        <p>Remove the “from east” weight and the wave can never travel westward — any maze needing a westward leg fails, which is nearly all of them. Add diagonal weights and signal leaks around corners. Raise the threshold too far and a fading wave dies before it arrives.</p>
+      </article>
+      <article class="card">
+        <h3>Try this</h3>
+        <p>Load the blank preset and write weights from scratch. Then paint a mute stripe across a corridor. Then set bias slightly above zero and watch cells light up with no wave at all — a network hallucinating a map.</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Weight Writer Lab — a static page. Everything runs in your browser; mazes and weights travel in the share link, never to a server.</p>
+  <p class="muted">Inspired by MBZUAI Looped Weight-Space Programming (Dec 2026). This lab's network is original, small, and hand-written. MIT licensed.</p>
+</footer>
+
+<script type="module" src="app/controller/main.js"></script>
+</body>
+</html>
