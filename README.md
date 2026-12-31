@@ -62,22 +62,23 @@ light up with no wave at all.
 
 ## Measured results
 
-Measured with the code in this repo (`evaluateBatch`, braid 0.08):
+Measured with the code in this repo (`evaluateBatch`, seed base `"batch"`,
+braid 0.08 — the same batch reported in the blog post about this lab):
 
 Presets on 100 mazes, 21×21:
 
 | Preset | Solved | Avg loops | Avg path | Shortest possible |
 | --- | ---: | ---: | ---: | ---: |
-| Hand-written, correct | 100/100 | 50.9 | 50.9 | 50.9 |
-| Uneven (trained-style preset) | 100/100 | 45.9 | 50.9 | 50.9 |
-| Diagonal leak | 100/100 | 40.7 | 51.1 | 50.9 |
+| Hand-written, correct | 100/100 | 51.0 | 51.0 | 51.0 |
+| Uneven (trained-style preset) | 100/100 | 45.9 | 51.0 | 51.0 |
+| Diagonal leak | 100/100 | 40.5 | 51.0 | 51.0 |
 | Broken: deaf from the east | 0/100 | — | — | — |
 | Broken: negative from the south | 0/100 | — | — | — |
 | Blank slate | 0/100 | — | — | — |
 
-Correct preset by maze size, 50 mazes each: 11×11 → 50/50 (22.9 avg loops),
-15×15 → 50/50 (34.7), 21×21 → 50/50 (54.3), 31×31 → 50/50 (85.6),
-41×41 → 50/50 (108.3). The correct weights find a shortest path, because the
+Correct preset by maze size, 50 mazes each: 11×11 → 50/50 (21.3 avg loops),
+15×15 → 50/50 (35.7), 21×21 → 50/50 (49.1), 31×31 → 50/50 (76.4),
+41×41 → 50/50 (106.7). The correct weights find a shortest path, because the
 wave arrives one cell per loop in every direction equally.
 
 ## Run it locally
